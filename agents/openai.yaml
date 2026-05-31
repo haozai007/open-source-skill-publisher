@@ -1,0 +1,4 @@
+interface:
+  display_name: "Open Source Skill Publisher"
+  short_description: "Publish local Codex skills to git with one command."
+  default_prompt: "Use $open-source-skill-publisher to publish this local Codex skill to an open-source git repository."
