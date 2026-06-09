@@ -17,6 +17,7 @@ Use this skill when the user wants to publish a local skill folder to git with a
 - 平台认证/网络权限/sandbox 批准不可绕过，遇到时告知用户这是外部安全边界。
 - 默认值：branch `main`、commit message `Publish <skill-name> skill`、不自动打 tag、不自动创建 LICENSE。
 - 推送前确保 `README.md` 存在。
+- 更新已有 GitHub skill repo 时，必须把本次更新说明写入 GitHub 项目页 README（默认 `README.md` 的 `Update Notes` / 更新说明区），不能只 commit 代码。
 
 ## Quick workflow
 
@@ -61,7 +62,7 @@ Use this path when the user says a skill has already changed locally and wants t
 |------|--------|---------|--------|
 | 1 | 定位已安装的 skill | 否 | 告知找不到 |
 | 2 | 定位/准备 Git 仓库 | 否 | 新建 workspace 复制文件 |
-| 3 | 写 release notes | 否 | 跳过非关键项 |
+| 3 | 写 README 更新说明 | 否 | README 缺失则先创建 |
 | 4 | 提交前校验 | 否 | 标出失败项，不阻止提交 |
 | 5 | Commit + push | **force-push** | SSH→HTTPS / rebase / 不 force-push |
 
@@ -71,10 +72,12 @@ Use this path when the user says a skill has already changed locally and wants t
 2. Locate or prepare the Git repository for that skill.
    - If the current workspace is an empty git repo, copy the updated skill files into it.
    - If the remote repo already has files, prefer preserving GitHub-facing files such as `README.md`, `LICENSE`, `.gitignore`, and examples unless the local update intentionally replaces them.
-3. Add explicit release notes before committing.
-   - Add or update `VERSION` when a version is known.
-   - Add or update `CHANGELOG.md`.
-   - Update `README.md` with a concise "What changed" or release section.
+3. Add explicit GitHub-facing update notes before committing.
+   - `README.md` 是 GitHub 项目页面的主要说明文档；每次更新 skill repo 都必须更新它。
+   - If `README.md` is missing, create it first, then add an update note.
+   - Add or update an `Update Notes` / `更新说明` section near the top or after the intro.
+   - Append one concise entry with date, update purpose, and user-visible behavior changes, for example: `- 2026-06-09 — Improved publish workflow: every update now records release notes in README.md.`
+   - If the update has a known version, also add or update `VERSION` and/or `CHANGELOG.md`, but these do **not** replace the README update note.
    - If useful, add `metadata.version` and `metadata.updated` in `SKILL.md`.
 4. Validate before commit.
    - Check frontmatter includes `name:` and `description:`.
@@ -122,7 +125,8 @@ Before pushing, the script validates:
 
 - Default: `--readme auto`.
 - If `README.md` is missing, generate one with project title, summary, installation commands, usage prompts, file structure, and boundary notes.
-- If `README.md` already exists, leave it untouched.
+- When updating an existing skill repo, do **not** leave an existing `README.md` untouched: preserve its content, then append a concise entry to `## Update Notes`.
+- Use `--update-note "..."` when the user gives a specific update summary; otherwise derive the note from the commit message and actual changed behavior.
 - Use `--readme skip` only when the user explicitly does not want a GitHub-facing explanation.
 
 ## License behavior

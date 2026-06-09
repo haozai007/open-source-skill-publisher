@@ -13,6 +13,7 @@ Options:
   --tag NAME         Optional tag to create before pushing.
   --license mit      Create an MIT LICENSE if LICENSE is absent.
   --readme MODE      README handling: auto or skip. Default: auto.
+  --update-note TEXT  Append this update note to README.md when --readme auto.
   --dry-run          Print actions without changing files or pushing.
   -h, --help         Show this help.
 USAGE
@@ -260,6 +261,47 @@ $skill_name/
 EOF
 }
 
+append_update_note() {
+  local file="$1"
+  local message="$2"
+  local note="$3"
+  local date
+  local entry
+  local tmp
+
+  [[ -f "$file" ]] || return 0
+  [[ -n "$note" ]] || note="$message"
+  [[ -n "$note" ]] || return 0
+
+  date="$(date +%Y-%m-%d)"
+  entry="- $date — $note"
+
+  if grep -q '^## Update Notes[[:space:]]*$' "$file"; then
+    tmp="$(mktemp)"
+    awk -v entry="$entry" '
+      BEGIN { inserted=0 }
+      /^## Update Notes[[:space:]]*$/ && !inserted {
+        print
+        print ""
+        print entry
+        inserted=1
+        next
+      }
+      { print }
+    ' "$file" > "$tmp"
+    mv "$tmp" "$file"
+  else
+    cat >> "$file" <<EOF
+
+---
+
+## Update Notes
+
+$entry
+EOF
+  fi
+}
+
 SKILL_DIR=""
 REMOTE_URL=""
 BRANCH="main"
@@ -267,6 +309,7 @@ MESSAGE=""
 TAG=""
 LICENSE_MODE="none"
 README_MODE="auto"
+UPDATE_NOTE=""
 DRY_RUN="0"
 
 while [[ $# -gt 0 ]]; do
@@ -303,6 +346,11 @@ while [[ $# -gt 0 ]]; do
     --readme)
       [[ $# -ge 2 ]] || die "--readme requires a mode"
       README_MODE="$2"
+      shift 2
+      ;;
+    --update-note)
+      [[ $# -ge 2 ]] || die "--update-note requires text"
+      UPDATE_NOTE="$2"
       shift 2
       ;;
     --dry-run)
@@ -367,6 +415,7 @@ Dry run publish plan:
 EOF
   [[ "$LICENSE_MODE" == "mit" && ! -f LICENSE ]] && printf '  create: MIT LICENSE\n'
   [[ "$README_MODE" == "auto" && ! -f README.md ]] && printf '  create: README.md\n'
+  [[ "$README_MODE" == "auto" ]] && printf '  update: README.md Update Notes\n'
   [[ -n "$TAG" ]] && printf '  tag:    %s\n' "$TAG"
   cat <<EOF
 
@@ -374,7 +423,7 @@ Commands:
   git init -b "$BRANCH"              # only if .git is absent
   git checkout "$BRANCH"             # or create it if absent
   git remote add/set-url origin "$REMOTE_URL"
-  git add -A
+  git add -A                         # includes README.md update note when --readme auto
   git commit -m "$MESSAGE"           # only if staged changes exist
   git push -u origin "$BRANCH"       # retries HTTPS auth/rebase recovery when possible
 EOF
@@ -425,6 +474,10 @@ fi
 
 if [[ "$README_MODE" == "auto" && ! -f README.md ]]; then
   write_readme README.md "$SKILL_NAME" "$SKILL_DESCRIPTION" "${REMOTE_URL:-$(git remote get-url origin 2>/dev/null || true)}"
+fi
+
+if [[ "$README_MODE" == "auto" ]]; then
+  append_update_note README.md "$MESSAGE" "$UPDATE_NOTE"
 fi
 
 if [[ -n "$REMOTE_URL" ]]; then

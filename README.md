@@ -24,6 +24,7 @@ npx skills add alchaincyf/open-source-skill-publisher
 --tag v0.1.0           # Git tag
 --license mit          # 开源许可证
 --readme auto          # README 自动化（默认）
+--update-note "..."    # 追加到 README.md 的更新说明
 --dry-run              # 只跑不下，预览结果
 ```
 
@@ -48,3 +49,8 @@ open-source-skill-publisher/
 - 不 force-push 除非你明确要求
 - 不做破坏性操作（reset、删除历史）
 - 推送前自动校验 `SKILL.md` frontmatter 和 `README.md` 存在
+- 更新已有 skill 仓库时，会把本次更新说明写入 `README.md` 的 `Update Notes` 区
+
+## Update Notes
+
+- 2026-06-09 — 完善一键更新流程：更新已有 GitHub skill repo 时，必须在 README.md 项目说明页追加本次更新说明；脚本新增 `--update-note` 参数并默认维护 `Update Notes` 区。
